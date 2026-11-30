@@ -185,6 +185,7 @@ export type ArmTipAccessory = 'none' | 'nav-leds' | 'crash-guard'
 export interface DroneSpec {
   wheelbaseCm: number
   armWidthCm: number
+  armTubeDiameterMm?: number
   frameType: FrameArchitecture
   armTipAccessory?: ArmTipAccessory
   statorD: number

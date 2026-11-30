@@ -7,6 +7,7 @@ export function App() {
   // Drone configuration state
   const [frameType, setFrameType] = useState<FrameArchitecture>('freestyle-5in')
   const [wheelbaseMm, setWheelbaseMm] = useState<number>(300)
+  const [armTubeDiaMm, setArmTubeDiaMm] = useState<number>(16)
   const [blades, setBlades] = useState<number>(3)
   const [propDiameterIn, setPropDiameterIn] = useState<number>(5)
   const [motorColor, setMotorColor] = useState<string>('#e0572b')
@@ -82,6 +83,7 @@ export function App() {
     () =>
       generateDroneSpec({
         frameType,
+        armTubeDiameterMm: armTubeDiaMm,
         armTipAccessory,
         wheelbaseMm,
         blades,
@@ -108,6 +110,7 @@ export function App() {
       }),
     [
       frameType,
+      armTubeDiaMm,
       armTipAccessory,
       wheelbaseMm,
       blades,
@@ -525,7 +528,7 @@ export function App() {
                         id: 'htx415-15in',
                         title: 'HTX415 Industrial Quad',
                         badge: '415mm Carbon Tube',
-                        desc: '4x 25mm carbon tubes, CNC clamp blocks, rosette motor plates, 10"–11" props (415mm WB)',
+                        desc: '4x carbon tubes (16–25mm), CNC clamp blocks, rosette motor plates, 10"–11" props (415mm WB)',
                       },
                     ].map(item => (
                       <button
@@ -537,6 +540,7 @@ export function App() {
                             setWheelbaseMm(415)
                             setBlades(2)
                             setPropDiameterIn(10)
+                            setArmTubeDiaMm(16)
                             setSkidsHeight(4.5)
                             setGpsType('rtk-f9p-mast')
                           } else {
@@ -1047,6 +1051,49 @@ export function App() {
               onChange={e => setWheelbaseMm(Number(e.target.value))}
               style={styles.slider}
             />
+
+            {frameType === 'htx415-15in' && (
+              <>
+                <label style={styles.paramLabel}>
+                  Arm Tube Diameter: <strong>{armTubeDiaMm} mm OD</strong>
+                </label>
+                <div style={{ ...styles.radioGroup, marginBottom: '6px' }}>
+                  {[
+                    { val: 16, label: '16 mm (Optimal)', desc: 'Realistic industry standard (S500 / FY450). Cuts downwash shadow to ~6%.' },
+                    { val: 20, label: '20 mm (Enterprise)', desc: 'Heavy-duty enterprise balance (Tarot 650 balance).' },
+                    { val: 25, label: '25 mm (HTX Kit)', desc: 'Advertised Chinese kit spec. Overbuilt Tarot 25mm ag clamps, 12% thrust shadow.' },
+                  ].map(t => (
+                    <button
+                      key={t.val}
+                      style={armTubeDiaMm === t.val ? styles.smallActiveBtn : styles.smallBtn}
+                      onClick={() => setArmTubeDiaMm(t.val)}
+                      title={t.desc}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+                <div
+                  style={{
+                    fontSize: '10px',
+                    lineHeight: '1.4',
+                    color: armTubeDiaMm === 16 ? '#047857' : armTubeDiaMm === 20 ? '#0369a1' : '#b45309',
+                    backgroundColor: armTubeDiaMm === 16 ? '#ecfdf5' : armTubeDiaMm === 20 ? '#f0f9ff' : '#fef3c7',
+                    border: `1px solid ${armTubeDiaMm === 16 ? '#a7f3d0' : armTubeDiaMm === 20 ? '#bae6fd' : '#fde68a'}`,
+                    padding: '5px 8px',
+                    borderRadius: '5px',
+                    marginBottom: '10px',
+                  }}
+                >
+                  {armTubeDiaMm === 16 &&
+                    '✓ Optimal aerodynamic standard for 10" props. Minimal downwash shadow (~6%) & lowest parasitic arm mass.'}
+                  {armTubeDiaMm === 20 &&
+                    'ℹ Heavy-duty enterprise standard. High stiffness, moderate downwash drag (~8.5%).'}
+                  {armTubeDiaMm === 25 &&
+                    '⚠️ Overbuilt agricultural carryover. Structurally rigid but blocks 10–12% of prop downwash with 150g added clamp mass.'}
+                </div>
+              </>
+            )}
 
             <label style={styles.paramLabel}>
               Propeller Diameter: <strong>{propDiameterIn}" Props</strong>

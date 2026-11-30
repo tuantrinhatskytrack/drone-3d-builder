@@ -474,13 +474,14 @@ export function buildProceduralDrone(spec: DroneSpec): ProceduralDroneResult {
     // HTX415 15-INCH QUADCOPTER 4-AXIS 3K CARBON FIBER FRAME
     // Exact replica of https://indianrobostore.com/product/htx415-quadcopter...
     // -------------------------------------------------------------------------
-    const tubeRadius = 1.25 // 25mm OD carbon fiber tubular arms
+    const armTubeDiaMm = spec.armTubeDiameterMm ?? 16
+    const tubeRadius = (armTubeDiaMm / 10) / 2 // 16mm -> 0.8cm, 20mm -> 1.0cm, 25mm -> 1.25cm
     const tubeCenterY = 2.00
     const bottomPlateY = 0.45
     const topPlateY = 3.25
     const plateThickness = 0.30
 
-    // A. 4 x 25mm 3K Carbon Fiber Tubular Arms with CNC Clamps & Rosette Motor Mounts
+    // A. 4 x Carbon Fiber Tubular Arms with CNC Clamps & Rosette Motor Mounts
     motorPositions.forEach((pos, idx) => {
       const armGroup = new THREE.Group()
       armGroup.name = `htx-arm-${idx + 1}`
@@ -488,7 +489,7 @@ export function buildProceduralDrone(spec: DroneSpec): ProceduralDroneResult {
       const armLength = Math.hypot(pos.x, pos.z)
       armGroup.rotation.y = armAngle
 
-      // 1. 25mm Carbon Fiber Round Tube (runs from chassis clamp to motor clamp)
+      // 1. Carbon Fiber Round Tube (runs from chassis clamp to motor clamp)
       const rInner = 4.8
       const rOuter = armLength + 0.6 // Extends cleanly into the CNC motor mount clamp
       const tubeLen = Math.max(2.0, rOuter - rInner)
@@ -500,8 +501,9 @@ export function buildProceduralDrone(spec: DroneSpec): ProceduralDroneResult {
 
       // 2. Chassis Arm Clamp Block (CNC Aluminum Split Clamp sandwiched between carbon plates)
       // Exactly centered on the 45° diagonal wing at u = 5.4cm
+      const chassisClampWidth = Math.max(2.4, tubeRadius * 2 + 0.9)
       const clampBlock = new THREE.Mesh(
-        tracker.g(new THREE.BoxGeometry(2.4, 2.5, 3.4)),
+        tracker.g(new THREE.BoxGeometry(2.4, 2.5, chassisClampWidth)),
         materials.aluminio
       )
       clampBlock.position.set(5.4, tubeCenterY, 0)
@@ -523,11 +525,12 @@ export function buildProceduralDrone(spec: DroneSpec): ProceduralDroneResult {
       armGroup.add(centerBolt)
 
       // 4 perimeter clamp screws on top plate
+      const chassisClampBz = chassisClampWidth * 0.35
       for (const [bx, bz] of [
-        [-0.85, -1.15],
-        [0.85, -1.15],
-        [-0.85, 1.15],
-        [0.85, 1.15],
+        [-0.85, -chassisClampBz],
+        [0.85, -chassisClampBz],
+        [-0.85, chassisClampBz],
+        [0.85, chassisClampBz],
       ]) {
         const clampScrew = new THREE.Mesh(
           tracker.g(new THREE.CylinderGeometry(0.12, 0.12, 0.06, 10)),
@@ -554,10 +557,10 @@ export function buildProceduralDrone(spec: DroneSpec): ProceduralDroneResult {
 
       // 4 perimeter clamp screws on bottom plate
       for (const [bx, bz] of [
-        [-0.85, -1.15],
-        [0.85, -1.15],
-        [-0.85, 1.15],
-        [0.85, 1.15],
+        [-0.85, -chassisClampBz],
+        [0.85, -chassisClampBz],
+        [-0.85, chassisClampBz],
+        [0.85, chassisClampBz],
       ]) {
         const bottomClampScrew = new THREE.Mesh(
           tracker.g(new THREE.CylinderGeometry(0.12, 0.12, 0.06, 10)),
@@ -573,7 +576,7 @@ export function buildProceduralDrone(spec: DroneSpec): ProceduralDroneResult {
       // flat machined mounting deck, 4 clamping bolts, and 4 motor stator fasteners.
       // -----------------------------------------------------------------------
       const clampLen = 3.4
-      const clampWidth = 3.1
+      const clampWidth = Math.max(2.2, tubeRadius * 2 + 0.6)
       const clampCenterX = armLength - 0.4
       const motorPlateDeckY = 3.40
       const plateThick = 0.30
@@ -679,11 +682,12 @@ export function buildProceduralDrone(spec: DroneSpec): ProceduralDroneResult {
       armGroup.add(motorPlateMesh)
 
       // d. 4x M3 Socket Cap Screws clamping carbon plate and split clamp halves together
+      const motorClampBz = clampWidth * 0.37
       for (const [bx, bz] of [
-        [-1.25, -1.15],
-        [0.85, -1.15],
-        [-1.25, 1.15],
-        [0.85, 1.15],
+        [-1.25, -motorClampBz],
+        [0.85, -motorClampBz],
+        [-1.25, motorClampBz],
+        [0.85, motorClampBz],
       ]) {
         // Socket screw head resting on top face of carbon plate
         const screwHeadGeom = tracker.g(new THREE.CylinderGeometry(0.18, 0.18, 0.10, 12))
@@ -2755,8 +2759,10 @@ export function buildProceduralDrone(spec: DroneSpec): ProceduralDroneResult {
     const tieZ = (pos.z / armLen) * tieDist
 
     if (spec.frameType === 'htx415-15in') {
+      const armTubeDiaMm = spec.armTubeDiameterMm ?? 16
+      const tubeR = (armTubeDiaMm / 10) / 2
       const tieMesh = new THREE.Mesh(
-        tracker.g(new THREE.TorusGeometry(1.29, 0.08, 8, 24)),
+        tracker.g(new THREE.TorusGeometry(tubeR + 0.04, 0.08, 8, 24)),
         tieMat
       )
       tieMesh.position.set(tieX, 2.00, tieZ)
@@ -3330,8 +3336,10 @@ export function buildProceduralDrone(spec: DroneSpec): ProceduralDroneResult {
       // Start point: directly at the bottom face of the saddle block / clamp collar
       const isHtx = spec.frameType === 'htx415-15in'
       const saddleHeight = 0.24
+      const htxTubeRadius = (spec.armTubeDiameterMm ?? 16) / 20
+      const collarRadius = isHtx ? (htxTubeRadius + 0.30) : 1.55
       const mountY = isHtx ? 2.00 : 0
-      const startPtY = isHtx ? (2.00 - 1.55) : -saddleHeight
+      const startPtY = isHtx ? (2.00 - collarRadius) : -saddleHeight
       const startPt = new THREE.Vector3(mountX, startPtY, mountZ)
 
       const legVector = footCenter.clone().sub(startPt)
@@ -3345,8 +3353,8 @@ export function buildProceduralDrone(spec: DroneSpec): ProceduralDroneResult {
       saddleGroup.rotation.y = armYaw
 
       if (isHtx) {
-        // CNC circular split clamp collar wrapping 25mm round carbon tube
-        const tubeClampGeom = tracker.g(new THREE.CylinderGeometry(1.55, 1.55, 2.2, 24))
+        // CNC circular split clamp collar wrapping round carbon tube
+        const tubeClampGeom = tracker.g(new THREE.CylinderGeometry(collarRadius, collarRadius, 2.2, 24))
         const tubeClampMesh = new THREE.Mesh(tubeClampGeom, materials.aluminio)
         tubeClampMesh.rotateZ(-Math.PI / 2)
         saddleGroup.add(tubeClampMesh)
@@ -3357,7 +3365,7 @@ export function buildProceduralDrone(spec: DroneSpec): ProceduralDroneResult {
             tracker.g(new THREE.CylinderGeometry(0.08, 0.08, 0.32, 10)),
             materials.tornillo
           )
-          pBolt.position.set(s, 1.50, 0)
+          pBolt.position.set(s, collarRadius - 0.05, 0)
           saddleGroup.add(pBolt)
         }
       } else {

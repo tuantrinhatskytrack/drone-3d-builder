@@ -69,6 +69,7 @@ export function createChassisSpec(
 
 export interface DroneConfigOptions {
   frameType?: FrameArchitecture
+  armTubeDiameterMm?: number
   wheelbaseMm?: number
   statorDiameterMm?: number
   statorHeightMm?: number
@@ -107,9 +108,10 @@ export function generateDroneSpec(options: DroneConfigOptions = {}): DroneSpec {
   const frameType: FrameArchitecture = options.frameType ?? 'freestyle-5in'
   const isHtx = frameType === 'htx415-15in'
 
+  const armTubeDiameterMm = options.armTubeDiameterMm ?? (isHtx ? 16 : 25)
   const wheelbaseMm = options.wheelbaseMm ?? (isHtx ? 415 : 300)
   const wheelbaseCm = wheelbaseMm / 10
-  const armWidthCm = isHtx ? 2.5 : Math.min(2.6, Math.max(0.5, wheelbaseCm * 0.095)) // 25mm round carbon tube on HTX415
+  const armWidthCm = isHtx ? (armTubeDiameterMm / 10) : Math.min(2.6, Math.max(0.5, wheelbaseCm * 0.095))
   const statorD = (options.statorDiameterMm ?? (isHtx ? 42 : 22)) / 10
   const statorH = (options.statorHeightMm ?? (isHtx ? 14 : 7)) / 10
   // Physical prop sizing: On 415mm True-X, motor-to-motor separation is 293.5mm.
@@ -428,7 +430,7 @@ export function generateDroneSpec(options: DroneConfigOptions = {}): DroneSpec {
         ]
         const p3: [number, number, number] = [
           dirX * (armHypot * 0.55) + perpX * wireOffset,
-          2.00 - 1.25, // runs snugly under/inside tube
+          2.00 - (armTubeDiameterMm / 20), // runs snugly under/inside tube
           dirZ * (armHypot * 0.55) + perpZ * wireOffset,
         ]
         const p4: [number, number, number] = [
@@ -565,6 +567,7 @@ export function generateDroneSpec(options: DroneConfigOptions = {}): DroneSpec {
   return {
     wheelbaseCm,
     armWidthCm,
+    armTubeDiameterMm,
     frameType,
     armTipAccessory,
     statorD,
