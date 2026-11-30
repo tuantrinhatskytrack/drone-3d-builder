@@ -100,6 +100,7 @@ export interface DroneConfigOptions {
   hasVtx?: boolean
   hasReceiver?: boolean
   hasGps?: boolean
+  gpsType?: 'standard-puck' | 'rtk-f9p-mast'
 }
 
 export function generateDroneSpec(options: DroneConfigOptions = {}): DroneSpec {
@@ -322,13 +323,19 @@ export function generateDroneSpec(options: DroneConfigOptions = {}): DroneSpec {
   ]
   piezas.push('antennas')
 
-  // 7. GPS Module
+  // 7. GPS Module (Safely mounted at Center-Rear Top Plate - zero prop sweep collision)
+  const gpsType = options.gpsType ?? (isHtx ? 'rtk-f9p-mast' : 'standard-puck')
+  const isRtk = gpsType === 'rtk-f9p-mast'
+  const gpsBaseX = -(halfX - 0.4) // Center-rear centerline between rear arms
+  const gpsBaseY = chasis.ySupTop + 0.05
+  const mastHeight = isRtk ? (isHtx ? 7.5 : 5.0) : 2.7
   const gps: GpsSpec = {
     cat: 'gps',
-    lado: 1.8,
-    alto: 0.8,
-    base: [-(halfX - 0.6), chasis.ySupTop + 0.1, 0],
-    cima: [-(halfX + 0.8), chasis.ySupTop + 2.8, 0],
+    tipo: gpsType,
+    lado: isRtk ? 4.2 : 1.8,
+    alto: isRtk ? 1.4 : 0.8,
+    base: [gpsBaseX, gpsBaseY, 0],
+    cima: [gpsBaseX - (isRtk ? 0.3 : 0.8), gpsBaseY + mastHeight, 0],
   }
   piezas.push('gps')
 

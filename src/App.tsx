@@ -15,6 +15,7 @@ export function App() {
 
   // HTX415 Arm-Tip Peripheral / Motor-Tab Eyelet Accessory
   const [armTipAccessory, setArmTipAccessory] = useState<ArmTipAccessory>('nav-leds')
+  const [gpsType, setGpsType] = useState<'standard-puck' | 'rtk-f9p-mast'>('rtk-f9p-mast')
 
   // Front Vision & Autonomy state
   const [frontVisionMode, setFrontVisionMode] = useState<FrontVisionMode>('dual-stack')
@@ -103,6 +104,7 @@ export function App() {
         cargoLengthCm: cargoLength,
         cargoWidthCm: cargoWidth,
         cargoHeightCm: cargoHeight,
+        gpsType,
       }),
     [
       frameType,
@@ -128,6 +130,7 @@ export function App() {
       cargoLength,
       cargoWidth,
       cargoHeight,
+      gpsType,
     ]
   )
 
@@ -535,11 +538,13 @@ export function App() {
                             setBlades(2)
                             setPropDiameterIn(10)
                             setSkidsHeight(4.5)
+                            setGpsType('rtk-f9p-mast')
                           } else {
                             setWheelbaseMm(300)
                             setBlades(3)
                             setPropDiameterIn(5)
                             setSkidsHeight(3.5)
+                            setGpsType('standard-puck')
                           }
                         }}
                         style={{
@@ -585,23 +590,21 @@ export function App() {
                       <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>Motor Tab Accessory (Arm Tip)</span>
                       <span style={{ fontSize: '10px', fontWeight: 600, color: '#0369a1', backgroundColor: '#e0f2fe', padding: '2px 6px', borderRadius: '4px' }}>
                         {armTipAccessory === 'none' ? 'Clean Bumper' :
-                         armTipAccessory === 'nav-leds' ? 'Nav Strobes' : 'RTK GPS Mast'}
+                         armTipAccessory === 'nav-leds' ? 'Nav Strobes' : 'TPU Crash Guard'}
                       </span>
                     </div>
 
-                    {skidsEnabled && (
-                      <div style={{ fontSize: '10px', color: '#0369a1', backgroundColor: '#f0f9ff', border: '1px solid #bae6fd', padding: '4px 8px', borderRadius: '4px', marginBottom: '8px' }}>
-                        ✓ Primary skids active. Outer tab reserved for lighting / RTK GPS (avoids redundant landing stilts).
-                      </div>
-                    )}
+                    <div style={{ fontSize: '10px', color: '#0369a1', backgroundColor: '#f0f9ff', border: '1px solid #bae6fd', padding: '4px 8px', borderRadius: '4px', marginBottom: '8px' }}>
+                      ✓ Sub-deck accessories only: Stays strictly below propeller sweep plane (prevents blade strikes).
+                    </div>
 
                     <label style={styles.paramLabel}>Hardware Mounted in Outer Eyelet</label>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' }}>
                       {(
                         [
                           { id: 'none', label: 'Clean Bumper', desc: 'Open eyelet loop' },
-                          { id: 'nav-leds', label: 'Nav LED Strobes', desc: '4x Aviation beacons' },
-                          { id: 'gps-mast', label: 'Outboard RTK GPS', desc: 'Elevated GNSS mast' },
+                          { id: 'nav-leds', label: 'Nav LED Strobes', desc: 'Flush aviation beacons' },
+                          { id: 'crash-guard', label: 'TPU Crash Guard', desc: 'Sub-deck perimeter bumper' },
                         ] as const
                       ).map(item => (
                         <button
@@ -625,6 +628,45 @@ export function App() {
                     </div>
                   </div>
                 )}
+
+                {/* GNSS Navigation & RTK Mast Selector */}
+                <div style={{ backgroundColor: '#f1f5f9', padding: '10px', borderRadius: '8px', border: '1px solid #e2e8f0', marginBottom: '10px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                    <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>GNSS Navigation Architecture</span>
+                    <span style={{ fontSize: '10px', fontWeight: 600, color: '#0369a1', backgroundColor: '#e0f2fe', padding: '2px 6px', borderRadius: '4px' }}>
+                      {gpsType === 'rtk-f9p-mast' ? 'Rear-Center RTK' : 'Compact M10'}
+                    </span>
+                  </div>
+
+                  <div style={{ fontSize: '10px', color: '#15803d', backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', padding: '4px 8px', borderRadius: '4px', marginBottom: '8px' }}>
+                    ✓ Mounted on Center-Rear Top Plate: Zero propeller blade overlap, 360° unobstructed sky view.
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '6px' }}>
+                    {[
+                      { id: 'rtk-f9p-mast', label: 'RTK F9P Folding Mast', desc: 'Elevated 75mm mast with radome & coax' },
+                      { id: 'standard-puck', label: 'Compact M10 Puck', desc: 'Low-profile TPU deck mount' },
+                    ].map(item => (
+                      <button
+                        key={item.id}
+                        style={{
+                          ...(gpsType === item.id ? styles.smallActiveBtn : styles.smallBtn),
+                          padding: '6px 8px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'flex-start',
+                          textAlign: 'left',
+                          gap: '1px',
+                        }}
+                        onClick={() => setGpsType(item.id as 'standard-puck' | 'rtk-f9p-mast')}
+                        title={item.desc}
+                      >
+                        <span style={{ fontWeight: 600, fontSize: '11px' }}>{item.label}</span>
+                        <span style={{ fontSize: '9px', opacity: 0.75 }}>{item.desc}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
             {/* Landing Skids Configuration */}
             <div style={{ backgroundColor: '#f1f5f9', padding: '10px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>

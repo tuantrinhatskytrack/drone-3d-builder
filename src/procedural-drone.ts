@@ -2173,64 +2173,167 @@ export function buildProceduralDrone(spec: DroneSpec): ProceduralDroneResult {
 
     const basePt = new THREE.Vector3(gps.base[0], gps.base[1], gps.base[2])
     const topPt = new THREE.Vector3(gps.cima[0], gps.cima[1], gps.cima[2])
+    const isRtk = gps.tipo === 'rtk-f9p-mast'
 
-    // TPU bottom collar mount on plate
-    const collar = new THREE.Mesh(
-      createRoundedExtrudeBox(tracker, 0.9, 0.45, 0.8, 0.12, 2),
-      materials.tpu
-    )
-    collar.position.set(basePt.x, basePt.y + 0.225, basePt.z)
-    gpsGroup.add(collar)
+    if (isRtk) {
+      // --- High-Precision RTK GNSS Mast (Mounted at Rear-Center Top Plate - Zero Propeller Collision) ---
+      const mastLen = basePt.distanceTo(topPt)
+      const mastDir = topPt.clone().sub(basePt).normalize()
+      const mastQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), mastDir)
 
-    // Carbon fiber mast rod
-    const mastLen = basePt.distanceTo(topPt)
-    const mast = new THREE.Mesh(
-      tracker.g(new THREE.CylinderGeometry(0.17, 0.17, mastLen, 14)),
-      materials.carbono
-    )
-    mast.position.copy(basePt.clone().add(topPt).multiplyScalar(0.5))
-    mast.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), topPt.clone().sub(basePt).normalize())
-    gpsGroup.add(mast)
+      // a. CNC Aluminum Folding Base Flange (bolted to top plate)
+      const baseFlangeGeom = tracker.g(new THREE.CylinderGeometry(0.65, 0.72, 0.22, 18))
+      const baseFlange = new THREE.Mesh(baseFlangeGeom, materials.aluminio)
+      baseFlange.position.set(basePt.x, basePt.y + 0.11, basePt.z)
+      gpsGroup.add(baseFlange)
 
-    // TPU top module cradle
-    const cradle = new THREE.Mesh(
-      tracker.g(new THREE.CylinderGeometry(0.42, 0.3, 0.22, 16)),
-      materials.tpu
-    )
-    cradle.position.set(topPt.x, topPt.y + 0.05, topPt.z)
-    gpsGroup.add(cradle)
+      // 4 M3 bolts securing flange into carbon top plate
+      for (let s = 0; s < 4; s++) {
+        const sAng = s * (Math.PI / 2) + Math.PI / 4
+        const scr = new THREE.Mesh(
+          tracker.g(new THREE.CylinderGeometry(0.06, 0.06, 0.08, 8)),
+          materials.acero
+        )
+        scr.position.set(basePt.x + Math.cos(sAng) * 0.48, basePt.y + 0.22, basePt.z + Math.sin(sAng) * 0.48)
+        gpsGroup.add(scr)
+      }
 
-    // GPS puck housing
-    const puckY = topPt.y + 0.16
-    const puck = new THREE.Mesh(
-      createRoundedExtrudeBox(tracker, gps.lado, gps.alto, gps.lado, 0.22, 2),
-      tracker.m(new THREE.MeshPhysicalMaterial({ color: '#2a2e35', roughness: 0.45, clearcoat: 0.4 }))
-    )
-    puck.position.set(topPt.x, puckY + gps.alto / 2, topPt.z)
-    gpsGroup.add(puck)
+      // Folding hinge knuckle
+      const knuckleGeom = tracker.g(new THREE.BoxGeometry(0.55, 0.36, 0.45))
+      const knuckle = new THREE.Mesh(knuckleGeom, materials.aluminio)
+      knuckle.position.set(basePt.x, basePt.y + 0.34, basePt.z)
+      gpsGroup.add(knuckle)
 
-    // Ceramic patch antenna square on top
-    const patch = new THREE.Mesh(
-      createRoundedExtrudeBox(tracker, gps.lado * 0.62, 0.14, gps.lado * 0.62, 0.04),
-      tracker.m(new THREE.MeshStandardMaterial({ color: '#c9b27a', roughness: 0.6 }))
-    )
-    patch.position.set(topPt.x, puckY + gps.alto + 0.07, topPt.z)
-    gpsGroup.add(patch)
+      // Knurled thumb screw for folding hinge
+      const thumbScrewGeom = tracker.g(new THREE.CylinderGeometry(0.16, 0.16, 0.18, 12))
+      thumbScrewGeom.rotateZ(Math.PI / 2)
+      const thumbScrew = new THREE.Mesh(thumbScrewGeom, materials.aluminio)
+      thumbScrew.position.set(basePt.x + 0.28, basePt.y + 0.34, basePt.z)
+      gpsGroup.add(thumbScrew)
 
-    // Green lock LED + Blue power LED
-    const ledGreen = new THREE.Mesh(
-      tracker.g(new THREE.BoxGeometry(0.1, 0.04, 0.07)),
-      materials.led('#38e07a')
-    )
-    ledGreen.position.set(topPt.x - gps.lado * 0.38, puckY + gps.alto + 0.02, topPt.z - gps.lado * 0.38)
-    gpsGroup.add(ledGreen)
+      // b. 8.0mm OD 3K Carbon Fiber Antenna Mast Tube
+      const carbonMastGeom = tracker.g(new THREE.CylinderGeometry(0.35, 0.35, mastLen - 0.7, 16))
+      const carbonMast = new THREE.Mesh(carbonMastGeom, materials.carbono)
+      carbonMast.quaternion.copy(mastQuat)
+      carbonMast.position.copy(basePt.clone().add(topPt).multiplyScalar(0.5))
+      gpsGroup.add(carbonMast)
 
-    const ledBlue = new THREE.Mesh(
-      tracker.g(new THREE.BoxGeometry(0.1, 0.04, 0.07)),
-      materials.led('#3aa0ff')
-    )
-    ledBlue.position.set(topPt.x - gps.lado * 0.38 + 0.16, puckY + gps.alto + 0.02, topPt.z - gps.lado * 0.38)
-    gpsGroup.add(ledBlue)
+      // c. Mast Top CNC Aluminum Platform Collar & Deck
+      const topCollarGeom = tracker.g(new THREE.CylinderGeometry(0.48, 0.48, 0.28, 16))
+      const topCollar = new THREE.Mesh(topCollarGeom, materials.aluminio)
+      topCollar.quaternion.copy(mastQuat)
+      topCollar.position.copy(topPt.clone().sub(mastDir.clone().multiplyScalar(0.12)))
+      gpsGroup.add(topCollar)
+
+      const topDeckGeom = tracker.g(new THREE.CylinderGeometry(1.45, 0.55, 0.16, 20))
+      const topDeck = new THREE.Mesh(topDeckGeom, materials.aluminio)
+      topDeck.position.set(topPt.x, topPt.y + 0.08, topPt.z)
+      gpsGroup.add(topDeck)
+
+      // d. Industrial M10 / F9P High-Precision RTK GNSS Puck
+      const puckBaseGeom = tracker.g(new THREE.CylinderGeometry(1.90, 1.90, 0.60, 24))
+      const puckBase = new THREE.Mesh(puckBaseGeom, materials.chip)
+      puckBase.position.set(topPt.x, topPt.y + 0.45, topPt.z)
+      gpsGroup.add(puckBase)
+
+      const puckDomeGeom = tracker.g(new THREE.CylinderGeometry(1.68, 1.90, 0.30, 24))
+      const puckDome = new THREE.Mesh(puckDomeGeom, materials.chip)
+      puckDome.position.set(topPt.x, topPt.y + 0.88, topPt.z)
+      gpsGroup.add(puckDome)
+
+      // Ceramic patch antenna
+      const patchGeom = tracker.g(new THREE.BoxGeometry(1.30, 0.08, 1.30))
+      const patch = new THREE.Mesh(patchGeom, materials.ceramica)
+      patch.position.set(topPt.x, topPt.y + 1.05, topPt.z)
+      gpsGroup.add(patch)
+
+      // Gold-plated circular RF ring
+      const goldRingGeom = tracker.g(new THREE.RingGeometry(0.75, 0.95, 20))
+      goldRingGeom.rotateX(-Math.PI / 2)
+      const goldRing = new THREE.Mesh(goldRingGeom, materials.oro)
+      goldRing.position.set(topPt.x, topPt.y + 1.055, topPt.z)
+      gpsGroup.add(goldRing)
+
+      // GNSS 3D-Fix LED (Green) & RTK Fix LED (Blue)
+      const ledG = new THREE.Mesh(tracker.g(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 8)), materials.led('#10b981'))
+      ledG.position.set(topPt.x - 0.65, topPt.y + 1.05, topPt.z + 0.35)
+      gpsGroup.add(ledG)
+
+      const ledB = new THREE.Mesh(tracker.g(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 8)), materials.led('#0284c7'))
+      ledB.position.set(topPt.x - 0.65, topPt.y + 1.05, topPt.z - 0.35)
+      gpsGroup.add(ledB)
+
+      // e. Helical Shielded RF Coaxial Cable
+      const coaxPoints: [number, number, number][] = [
+        [topPt.x + 0.38, topPt.y - 0.15, topPt.z],
+        [topPt.x, topPt.y - 1.6, topPt.z + 0.38],
+        [topPt.x - 0.38, topPt.y - 3.2, topPt.z],
+        [topPt.x, topPt.y - 4.8, topPt.z - 0.38],
+        [topPt.x + 0.38, topPt.y - 6.2, topPt.z],
+        [basePt.x, basePt.y + 0.30, basePt.z + 0.25],
+        [basePt.x + 0.20, basePt.y + 0.05, basePt.z],
+      ]
+      const coaxMesh = createTubeMesh(tracker, coaxPoints, 0.040, materials.silicona('#18181b'))
+      gpsGroup.add(coaxMesh)
+    } else {
+      // TPU bottom collar mount on plate
+      const collar = new THREE.Mesh(
+        createRoundedExtrudeBox(tracker, 0.9, 0.45, 0.8, 0.12, 2),
+        materials.tpu
+      )
+      collar.position.set(basePt.x, basePt.y + 0.225, basePt.z)
+      gpsGroup.add(collar)
+
+      // Carbon fiber mast rod
+      const mastLen = basePt.distanceTo(topPt)
+      const mast = new THREE.Mesh(
+        tracker.g(new THREE.CylinderGeometry(0.17, 0.17, mastLen, 14)),
+        materials.carbono
+      )
+      mast.position.copy(basePt.clone().add(topPt).multiplyScalar(0.5))
+      mast.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), topPt.clone().sub(basePt).normalize())
+      gpsGroup.add(mast)
+
+      // TPU top module cradle
+      const cradle = new THREE.Mesh(
+        tracker.g(new THREE.CylinderGeometry(0.42, 0.3, 0.22, 16)),
+        materials.tpu
+      )
+      cradle.position.set(topPt.x, topPt.y + 0.05, topPt.z)
+      gpsGroup.add(cradle)
+
+      // GPS puck housing
+      const puckY = topPt.y + 0.16
+      const puck = new THREE.Mesh(
+        createRoundedExtrudeBox(tracker, gps.lado, gps.alto, gps.lado, 0.22, 2),
+        tracker.m(new THREE.MeshPhysicalMaterial({ color: '#2a2e35', roughness: 0.45, clearcoat: 0.4 }))
+      )
+      puck.position.set(topPt.x, puckY + gps.alto / 2, topPt.z)
+      gpsGroup.add(puck)
+
+      // Ceramic patch antenna square on top
+      const patch = new THREE.Mesh(
+        createRoundedExtrudeBox(tracker, gps.lado * 0.62, 0.14, gps.lado * 0.62, 0.04),
+        tracker.m(new THREE.MeshStandardMaterial({ color: '#c9b27a', roughness: 0.6 }))
+      )
+      patch.position.set(topPt.x, puckY + gps.alto + 0.07, topPt.z)
+      gpsGroup.add(patch)
+
+      // Green lock LED + Blue power LED
+      const ledGreen = new THREE.Mesh(
+        tracker.g(new THREE.BoxGeometry(0.1, 0.04, 0.07)),
+        materials.led('#38e07a')
+      )
+      ledGreen.position.set(topPt.x - gps.lado * 0.38, puckY + gps.alto + 0.02, topPt.z - gps.lado * 0.38)
+      gpsGroup.add(ledGreen)
+
+      const ledBlue = new THREE.Mesh(
+        tracker.g(new THREE.BoxGeometry(0.1, 0.04, 0.07)),
+        materials.led('#3aa0ff')
+      )
+      ledBlue.position.set(topPt.x - gps.lado * 0.38 + 0.16, puckY + gps.alto + 0.02, topPt.z - gps.lado * 0.38)
+      gpsGroup.add(ledBlue)
+    }
 
     enableShadows(gpsGroup)
     root.add(gpsGroup)
@@ -4168,132 +4271,50 @@ export function buildProceduralDrone(spec: DroneSpec): ProceduralDroneResult {
         const tieMesh = new THREE.Mesh(tieGeom, materials.plasticoNegro)
         tieMesh.position.set(holeX - 1.10, holeY - 0.18, 0.14)
         accArmGroup.add(tieMesh)
-      } else if (spec.armTipAccessory === 'gps-mast') {
-        // Rear-Right arm receives the elevated RTK GNSS mast
-        const isMastArm = pos.x < 0 && pos.z < 0
+      } else if (spec.armTipAccessory === 'crash-guard') {
+        // High-Impact TPU Perimeter Bumper Ring (Bolted under outer tab eyelet, stays strictly below prop plane)
+        const bumperGroup = new THREE.Group()
 
-        if (isMastArm) {
-          const mastHeight = 8.0
-          const mastBaseY = topDeckY + 0.12
-          const mastTopY = mastBaseY + mastHeight
+        // 1. Stainless Steel M4 Eyelet Bolt & Washer (Through hole at holeX, holeY)
+        const boltHead = new THREE.Mesh(
+          tracker.g(new THREE.CylinderGeometry(0.35, 0.35, 0.08, 14)),
+          materials.acero
+        )
+        boltHead.position.set(holeX, topDeckY + 0.04, 0)
+        bumperGroup.add(boltHead)
 
-          // a. CNC Aluminum Mast Mount Base Flange seated into the tab hole
-          const baseFlangeGeom = tracker.g(new THREE.CylinderGeometry(0.72, 0.72, 0.22, 18))
-          const baseFlange = new THREE.Mesh(baseFlangeGeom, materials.aluminio)
-          baseFlange.position.set(holeX, topDeckY + 0.11, 0)
-          accArmGroup.add(baseFlange)
+        const boltNut = new THREE.Mesh(
+          tracker.g(new THREE.CylinderGeometry(0.32, 0.32, 0.10, 6)),
+          materials.acero
+        )
+        boltNut.position.set(holeX, holeY - 0.06, 0)
+        bumperGroup.add(boltNut)
 
-          // Clamping socket barrel
-          const socketBarrelGeom = tracker.g(new THREE.CylinderGeometry(0.55, 0.55, 0.60, 16))
-          const socketBarrel = new THREE.Mesh(socketBarrelGeom, materials.aluminio)
-          socketBarrel.position.set(holeX, topDeckY + 0.35, 0)
-          accArmGroup.add(socketBarrel)
+        // 2. Sculpted TPU Outer Arm Crash Bumper
+        // Sits strictly below motor plate deck (Y <= holeY) and curves radially outward and downward
+        const bumperMat = tracker.m(
+          new THREE.MeshStandardMaterial({
+            color: '#1a1f26',
+            roughness: 0.82,
+            metalness: 0.1,
+          })
+        )
+        // Outer protective loop extends 2.8cm past arm tip, height 1.2cm, width 3.2cm
+        const bumperArcGeom = tracker.g(
+          new THREE.TorusGeometry(1.5, 0.30, 12, 24, Math.PI)
+        )
+        bumperArcGeom.rotateX(Math.PI / 2)
+        const bumperArc = new THREE.Mesh(bumperArcGeom, bumperMat)
+        bumperArc.position.set(holeX + 1.1, holeY - 0.20, 0)
+        bumperGroup.add(bumperArc)
 
-          // Under-plate clamp plate
-          const underPlateGeom = tracker.g(new THREE.CylinderGeometry(0.70, 0.70, 0.10, 16))
-          const underPlate = new THREE.Mesh(underPlateGeom, materials.aluminio)
-          underPlate.position.set(holeX, holeY - 0.05, 0)
-          accArmGroup.add(underPlate)
+        // Sub-deck structural brace block connecting flush to lower clamp
+        const braceGeom = tracker.g(new THREE.BoxGeometry(2.2, 0.40, 1.8))
+        const braceMesh = new THREE.Mesh(braceGeom, bumperMat)
+        braceMesh.position.set(holeX - 0.2, holeY - 0.22, 0)
+        bumperGroup.add(braceMesh)
 
-          // Lower M4 locking nut
-          const m4NutGeom = tracker.g(new THREE.CylinderGeometry(0.52, 0.52, 0.12, 6))
-          const m4Nut = new THREE.Mesh(m4NutGeom, materials.acero)
-          m4Nut.position.set(holeX, holeY - 0.14, 0)
-          accArmGroup.add(m4Nut)
-
-          // b. 8.0mm OD 3K Carbon Fiber Antenna Mast Tube
-          const mastTubeGeom = tracker.g(new THREE.CylinderGeometry(0.40, 0.40, mastHeight, 16))
-          const mastTube = new THREE.Mesh(mastTubeGeom, materials.carbono)
-          mastTube.position.set(holeX, mastBaseY + mastHeight / 2, 0)
-          accArmGroup.add(mastTube)
-
-          // c. Mast Top CNC Aluminum Platform Collar
-          const topCollarGeom = tracker.g(new THREE.CylinderGeometry(0.58, 0.58, 0.35, 16))
-          const topCollar = new THREE.Mesh(topCollarGeom, materials.aluminio)
-          topCollar.position.set(holeX, mastTopY - 0.10, 0)
-          accArmGroup.add(topCollar)
-
-          // Mast horizontal pinch screw
-          const mastPinchGeom = tracker.g(new THREE.CylinderGeometry(0.08, 0.08, 1.25, 8))
-          mastPinchGeom.rotateZ(Math.PI / 2)
-          const mastPinch = new THREE.Mesh(mastPinchGeom, materials.acero)
-          mastPinch.position.set(holeX, mastTopY - 0.10, 0)
-          accArmGroup.add(mastPinch)
-
-          // Top disc mounting deck
-          const deckGeom = tracker.g(new THREE.CylinderGeometry(1.60, 0.60, 0.18, 20))
-          const deckMesh = new THREE.Mesh(deckGeom, materials.aluminio)
-          deckMesh.position.set(holeX, mastTopY + 0.12, 0)
-          accArmGroup.add(deckMesh)
-
-          // d. Industrial M10 / F9P High-Precision RTK GNSS Puck
-          const puckBaseGeom = tracker.g(new THREE.CylinderGeometry(2.10, 2.10, 0.70, 24))
-          const puckBase = new THREE.Mesh(puckBaseGeom, materials.chip)
-          puckBase.position.set(holeX, mastTopY + 0.55, 0)
-          accArmGroup.add(puckBase)
-
-          // Upper beveled aerodynamic radome
-          const puckDomeGeom = tracker.g(new THREE.CylinderGeometry(1.85, 2.10, 0.35, 24))
-          const puckDome = new THREE.Mesh(puckDomeGeom, materials.chip)
-          puckDome.position.set(holeX, mastTopY + 1.05, 0)
-          accArmGroup.add(puckDome)
-
-          // Embedded square ceramic patch antenna element
-          const patchGeom = tracker.g(new THREE.BoxGeometry(1.50, 0.08, 1.50))
-          const patch = new THREE.Mesh(patchGeom, materials.ceramica)
-          patch.position.set(holeX, mastTopY + 1.24, 0)
-          accArmGroup.add(patch)
-
-          // Gold-plated circular RF ring
-          const goldRingGeom = tracker.g(new THREE.RingGeometry(0.85, 1.05, 20))
-          goldRingGeom.rotateX(-Math.PI / 2)
-          const goldRing = new THREE.Mesh(goldRingGeom, materials.oro)
-          goldRing.position.set(holeX, mastTopY + 1.245, 0)
-          accArmGroup.add(goldRing)
-
-          // Status LEDs on GPS puck
-          // GNSS 3D-Fix LED (Green)
-          const gpsLedGreenGeom = tracker.g(new THREE.CylinderGeometry(0.08, 0.08, 0.06, 8))
-          const gpsLedGreen = new THREE.Mesh(gpsLedGreenGeom, materials.led('#10b981'))
-          gpsLedGreen.position.set(holeX - 0.75, mastTopY + 1.24, 0.40)
-          accArmGroup.add(gpsLedGreen)
-
-          // RTK-Fix LED (Blue)
-          const gpsLedBlueGeom = tracker.g(new THREE.CylinderGeometry(0.08, 0.08, 0.06, 8))
-          const gpsLedBlue = new THREE.Mesh(gpsLedBlueGeom, materials.led('#0284c7'))
-          gpsLedBlue.position.set(holeX - 0.75, mastTopY + 1.24, -0.40)
-          accArmGroup.add(gpsLedBlue)
-
-          // e. Helical Shielded RF Coaxial Cable spiraling down the mast
-          const coaxPoints: [number, number, number][] = [
-            [holeX + 0.42, mastTopY - 0.20, 0],
-            [holeX, mastTopY - 1.80, 0.44],
-            [holeX - 0.42, mastTopY - 3.40, 0],
-            [holeX, mastTopY - 5.00, -0.44],
-            [holeX + 0.42, mastTopY - 6.60, 0],
-            [holeX, mastBaseY + 0.40, 0.40],
-            [holeX - 1.40, holeY + 0.10, 0.24],
-            [armLength - 0.20, 2.00 - 0.85, 0.28],
-          ]
-          const coaxMesh = createTubeMesh(tracker, coaxPoints, 0.042, materials.silicona('#18181b'))
-          accArmGroup.add(coaxMesh)
-        } else {
-          // Other 3 arms: Vulcanized Rubber Dust Sealing Plug
-          const plugLipGeom = tracker.g(new THREE.CylinderGeometry(0.72, 0.72, 0.08, 16))
-          const plugLip = new THREE.Mesh(plugLipGeom, materials.goma)
-          plugLip.position.set(holeX, topDeckY + 0.04, 0)
-          accArmGroup.add(plugLip)
-
-          const plugCoreGeom = tracker.g(new THREE.CylinderGeometry(0.55, 0.55, plateThick + 0.04, 16))
-          const plugCore = new THREE.Mesh(plugCoreGeom, materials.goma)
-          plugCore.position.set(holeX, holeY + plateThick / 2, 0)
-          accArmGroup.add(plugCore)
-
-          const dimpleGeom = tracker.g(new THREE.CylinderGeometry(0.18, 0.18, 0.04, 10))
-          const dimple = new THREE.Mesh(dimpleGeom, materials.chip)
-          dimple.position.set(holeX, topDeckY + 0.07, 0)
-          accArmGroup.add(dimple)
-        }
+        accArmGroup.add(bumperGroup)
       }
 
       armAccessoriesGroup.add(accArmGroup)

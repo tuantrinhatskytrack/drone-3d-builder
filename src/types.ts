@@ -106,6 +106,7 @@ export interface GpsSpec {
   alto: number
   base: [number, number, number]
   cima: [number, number, number]
+  tipo?: 'standard-puck' | 'rtk-f9p-mast'
 }
 
 export interface MissionComputerSpec {
@@ -179,7 +180,7 @@ export interface PayloadSpec {
 
 export type FrameArchitecture = 'freestyle-5in' | 'htx415-15in'
 
-export type ArmTipAccessory = 'none' | 'nav-leds' | 'gps-mast'
+export type ArmTipAccessory = 'none' | 'nav-leds' | 'crash-guard'
 
 export interface DroneSpec {
   wheelbaseCm: number
