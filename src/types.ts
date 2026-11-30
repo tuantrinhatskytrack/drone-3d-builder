@@ -188,6 +188,7 @@ export interface DroneSpec {
   armTipAccessory?: ArmTipAccessory
   statorD: number
   statorH: number
+  propDiameterIn: number
   propRadiusCm: number
   blades: number
   motorColor: string

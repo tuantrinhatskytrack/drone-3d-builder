@@ -111,8 +111,13 @@ export function generateDroneSpec(options: DroneConfigOptions = {}): DroneSpec {
   const armWidthCm = isHtx ? 2.5 : Math.min(2.6, Math.max(0.5, wheelbaseCm * 0.095)) // 25mm round carbon tube on HTX415
   const statorD = (options.statorDiameterMm ?? (isHtx ? 42 : 22)) / 10
   const statorH = (options.statorHeightMm ?? (isHtx ? 14 : 7)) / 10
-  const propDiameterIn = options.propDiameterIn ?? (isHtx ? 15 : 5)
-  const propRadiusCm = Math.min((propDiameterIn * 2.54) / 2, (wheelbaseCm / Math.SQRT2) * 0.49)
+  // Physical prop sizing: On 415mm True-X, motor-to-motor separation is 293.5mm.
+  // Maximum realistic prop is 10"–11" (254–280mm) with safe tip clearance.
+  // 15" prop (381mm) collides unless wheelbase is enlarged to >= 580mm.
+  const defaultPropIn = isHtx ? (wheelbaseMm >= 580 ? 15 : 10) : 5
+  const propDiameterIn = options.propDiameterIn ?? defaultPropIn
+  const maxSafePropRadiusCm = (wheelbaseCm / Math.SQRT2) * 0.44
+  const propRadiusCm = Math.min((propDiameterIn * 2.54) / 2, maxSafePropRadiusCm)
   const blades = options.blades ?? (isHtx ? 2 : 3)
   const motorColor = options.motorColor ?? '#e0572b'
   const propColor = options.propColor ?? '#7dd3fc'
@@ -557,6 +562,7 @@ export function generateDroneSpec(options: DroneConfigOptions = {}): DroneSpec {
     armTipAccessory,
     statorD,
     statorH,
+    propDiameterIn,
     propRadiusCm,
     blades,
     motorColor,

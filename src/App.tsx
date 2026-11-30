@@ -8,6 +8,7 @@ export function App() {
   const [frameType, setFrameType] = useState<FrameArchitecture>('freestyle-5in')
   const [wheelbaseMm, setWheelbaseMm] = useState<number>(300)
   const [blades, setBlades] = useState<number>(3)
+  const [propDiameterIn, setPropDiameterIn] = useState<number>(5)
   const [motorColor, setMotorColor] = useState<string>('#e0572b')
   const [propColor, setPropColor] = useState<string>('#7dd3fc')
   const [frameColor, setFrameColor] = useState<string>('#1b2028') // Stealth Black carbon composite default
@@ -83,6 +84,7 @@ export function App() {
         armTipAccessory,
         wheelbaseMm,
         blades,
+        propDiameterIn,
         motorColor,
         propColor,
         frameColor,
@@ -107,6 +109,7 @@ export function App() {
       armTipAccessory,
       wheelbaseMm,
       blades,
+      propDiameterIn,
       motorColor,
       propColor,
       frameColor,
@@ -517,9 +520,9 @@ export function App() {
                       },
                       {
                         id: 'htx415-15in',
-                        title: 'HTX415 15" Industrial Quad',
-                        badge: '15" 3K Carbon Tube',
-                        desc: '4x 25mm carbon tubes, CNC clamp blocks, rosette motor plates, D-ring bumpers, 415mm wheelbase',
+                        title: 'HTX415 Industrial Quad',
+                        badge: '415mm Carbon Tube',
+                        desc: '4x 25mm carbon tubes, CNC clamp blocks, rosette motor plates, 10"–11" props (415mm WB)',
                       },
                     ].map(item => (
                       <button
@@ -530,9 +533,13 @@ export function App() {
                           if (newType === 'htx415-15in') {
                             setWheelbaseMm(415)
                             setBlades(2)
+                            setPropDiameterIn(10)
+                            setSkidsHeight(4.5)
                           } else {
                             setWheelbaseMm(300)
                             setBlades(3)
+                            setPropDiameterIn(5)
+                            setSkidsHeight(3.5)
                           }
                         }}
                         style={{
@@ -581,6 +588,12 @@ export function App() {
                          armTipAccessory === 'nav-leds' ? 'Nav Strobes' : 'RTK GPS Mast'}
                       </span>
                     </div>
+
+                    {skidsEnabled && (
+                      <div style={{ fontSize: '10px', color: '#0369a1', backgroundColor: '#f0f9ff', border: '1px solid #bae6fd', padding: '4px 8px', borderRadius: '4px', marginBottom: '8px' }}>
+                        ✓ Primary skids active. Outer tab reserved for lighting / RTK GPS (avoids redundant landing stilts).
+                      </div>
+                    )}
 
                     <label style={styles.paramLabel}>Hardware Mounted in Outer Eyelet</label>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' }}>
@@ -986,12 +999,51 @@ export function App() {
             <input
               type="range"
               min={180}
-              max={frameType === 'htx415-15in' ? 550 : 360}
+              max={frameType === 'htx415-15in' ? 680 : 360}
               step={5}
               value={wheelbaseMm}
               onChange={e => setWheelbaseMm(Number(e.target.value))}
               style={styles.slider}
             />
+
+            <label style={styles.paramLabel}>
+              Propeller Diameter: <strong>{propDiameterIn}" Props</strong>
+            </label>
+            <div style={{ ...styles.radioGroup, marginBottom: '6px' }}>
+              {(frameType === 'htx415-15in'
+                ? [
+                    { val: 10, label: '10" Carbon', desc: 'Recommended for 415mm WB (39mm tip margin)' },
+                    { val: 11, label: '11" Carbon', desc: 'Max fit on 415mm WB (14mm tip margin)' },
+                    { val: 15, label: '15" Heavy', desc: 'Requires 600mm+ WB' },
+                  ]
+                : [
+                    { val: 5, label: '5" Prop', desc: 'Standard 5-inch freestyle' },
+                    { val: 6, label: '6" Prop', desc: 'Long-range cruiser' },
+                    { val: 7, label: '7" Prop', desc: 'Heavy cinelifter' },
+                  ]
+              ).map(p => (
+                <button
+                  key={p.val}
+                  style={propDiameterIn === p.val ? styles.smallActiveBtn : styles.smallBtn}
+                  onClick={() => {
+                    setPropDiameterIn(p.val)
+                    if (frameType === 'htx415-15in' && p.val === 15 && wheelbaseMm < 580) {
+                      setWheelbaseMm(600)
+                    }
+                  }}
+                  title={p.desc}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+            {frameType === 'htx415-15in' && propDiameterIn === 15 && (
+              <div style={{ fontSize: '10px', color: '#b45309', backgroundColor: '#fef3c7', padding: '4px 8px', borderRadius: '4px', marginBottom: '8px' }}>
+                {wheelbaseMm < 580
+                  ? '⚠️ 15" props physically collide on 415mm WB (87mm overlap). Set wheelbase to >= 600mm.'
+                  : '✓ 600mm+ Heavy-Lift wheelbase active. 15" carbon props have safe tip clearance.'}
+              </div>
+            )}
 
             <label style={styles.paramLabel}>
               Propeller Blades: <strong>{blades} Blades</strong>
